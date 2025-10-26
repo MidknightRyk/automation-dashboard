@@ -1,0 +1,171 @@
+{% extends 'base.html' %}
+
+{% block title %}Create Job - Automation Dashboard{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0">
+                    <i class="fas fa-plus me-2"></i>{{ title }}
+                </h4>
+            </div>
+            <div class="card-body">
+                <form method="post" enctype="multipart/form-data" id="job-form">
+                    {% csrf_token %}
+                    
+                    <div class="mb-3">
+                        <label for="{{ form.name.id_for_label }}" class="form-label">{{ form.name.label }}</label>
+                        {{ form.name }}
+                        {% if form.name.help_text %}
+                            <div class="form-text">{{ form.name.help_text }}</div>
+                        {% endif %}
+                        {% if form.name.errors %}
+                            <div class="text-danger">
+                                {% for error in form.name.errors %}
+                                    <small>{{ error }}</small>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="{{ form.job_type.id_for_label }}" class="form-label">{{ form.job_type.label }}</label>
+                        {{ form.job_type }}
+                        {% if form.job_type.help_text %}
+                            <div class="form-text">{{ form.job_type.help_text|linebreaks }}</div>
+                        {% endif %}
+                        {% if form.job_type.errors %}
+                            <div class="text-danger">
+                                {% for error in form.job_type.errors %}
+                                    <small>{{ error }}</small>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Job Type Specific Instructions -->
+                    <div id="job-instructions" class="alert alert-info" style="display: none;">
+                        <div id="quote-instructions" style="display: none;">
+                            <h6><i class="fas fa-quote-right me-2"></i>Quote Job</h6>
+                            <p class="mb-0">This job will fetch a random inspirational quote from a public API. No additional configuration required.</p>
+                        </div>
+                        <div id="scraper-instructions" style="display: none;">
+                            <h6><i class="fas fa-spider me-2"></i>Scraper Job</h6>
+                            <p class="mb-0">This job will scrape headlines from a news website. You can add a description to specify preferences.</p>
+                        </div>
+                        <div id="csv-instructions" style="display: none;">
+                            <h6><i class="fas fa-file-csv me-2"></i>CSV Job</h6>
+                            <p class="mb-0">This job will analyze a CSV or Excel file. Please upload your file below.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="{{ form.description.id_for_label }}" class="form-label">{{ form.description.label }}</label>
+                        {{ form.description }}
+                        {% if form.description.help_text %}
+                            <div class="form-text">{{ form.description.help_text }}</div>
+                        {% endif %}
+                        {% if form.description.errors %}
+                            <div class="text-danger">
+                                {% for error in form.description.errors %}
+                                    <small>{{ error }}</small>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="mb-3" id="file-upload-field" style="display: none;">
+                        <label for="{{ form.file_upload.id_for_label }}" class="form-label">{{ form.file_upload.label }}</label>
+                        {{ form.file_upload }}
+                        {% if form.file_upload.help_text %}
+                            <div class="form-text">{{ form.file_upload.help_text }}</div>
+                        {% endif %}
+                        {% if form.file_upload.errors %}
+                            <div class="text-danger">
+                                {% for error in form.file_upload.errors %}
+                                    <small>{{ error }}</small>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Non-field errors -->
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger">
+                            {% for error in form.non_field_errors %}
+                                {{ error }}
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                    
+                    <div class="d-flex justify-content-between">
+                        <a href="{% url 'jobs:dashboard' %}" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left me-1"></i>Back to Dashboard
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-play me-1"></i>Create & Start Job
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const jobTypeSelect = document.getElementById('job-type-select');
+        const jobInstructions = document.getElementById('job-instructions');
+        const fileUploadField = document.getElementById('file-upload-field');
+        const quoteInstructions = document.getElementById('quote-instructions');
+        const scraperInstructions = document.getElementById('scraper-instructions');
+        const csvInstructions = document.getElementById('csv-instructions');
+        
+        function updateFormFields() {
+            const selectedType = jobTypeSelect.value;
+            
+            // Hide all instructions
+            jobInstructions.style.display = 'none';
+            quoteInstructions.style.display = 'none';
+            scraperInstructions.style.display = 'none';
+            csvInstructions.style.display = 'none';
+            fileUploadField.style.display = 'none';
+            
+            if (selectedType) {
+                jobInstructions.style.display = 'block';
+                
+                if (selectedType === 'QUOTE') {
+                    quoteInstructions.style.display = 'block';
+                } else if (selectedType === 'SCRAPER') {
+                    scraperInstructions.style.display = 'block';
+                } else if (selectedType === 'CSV') {
+                    csvInstructions.style.display = 'block';
+                    fileUploadField.style.display = 'block';
+                }
+            }
+        }
+        
+        // Initial update
+        updateFormFields();
+        
+        // Update on change
+        jobTypeSelect.addEventListener('change', updateFormFields);
+        
+        // Form validation
+        document.getElementById('job-form').addEventListener('submit', function(e) {
+            const jobType = jobTypeSelect.value;
+            const fileUpload = document.querySelector('input[type="file"]');
+            
+            if (jobType === 'CSV' && (!fileUpload.files || fileUpload.files.length === 0)) {
+                e.preventDefault();
+                alert('Please upload a CSV or Excel file for CSV jobs.');
+                return false;
+            }
+        });
+    });
+</script>
+{% endblock %}
